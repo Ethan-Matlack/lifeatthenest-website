@@ -72,7 +72,7 @@ jobs:
       # ── Reuse the push run's report ──────────────────────────────────────
       - name: Download the push run's report
         if: steps.decide.outputs.mode == 'reuse'
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: lighthouse-report
           run-id: ${{ steps.decide.outputs.run_id }}
@@ -122,7 +122,7 @@ jobs:
       # auditing again. 7 days matches how long the report links last.
       - name: Save the report for reuse
         if: steps.decide.outputs.mode == '' || steps.decide.outputs.mode == 'audit'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: lighthouse-report
           path: ${{ runner.temp }}/lighthouse.md
