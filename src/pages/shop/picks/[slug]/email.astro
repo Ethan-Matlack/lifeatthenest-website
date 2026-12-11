@@ -12,11 +12,18 @@
  * dev` they point at the local site instead (and images aren't resized,
  * since /cdn-cgi/image only exists on Cloudflare). The HTML itself is built
  * in src/utils/pick-email.ts.
+ *
+ * Photo check: each product photo's first bytes are read from media storage
+ * to find its real format. Photos email can't use (e.g. AVIF saved from
+ * Amazon and named .jpg, which Cloudflare can't turn into a JPEG) get a
+ * warning with a link to fix the product. See src/utils/image-format.ts.
  */
+import { env } from "cloudflare:workers";
 import { decodeSlug, getEmDashEntry } from "emdash";
 import "../../../../styles/theme.css";
 import themeCss from "../../../../styles/theme.css?raw";
 import { emailImageUrl, renderPickEmail, themeEmailColors, withUtm } from "../../../../utils/pick-email";
+import { formatLabel, isEmailReady, mediaStorageKey, sniffImageFormat, SNIFF_BYTES } from "../../../../utils/image-format";
 import { imageUrl } from "../../../../utils/seo";
 
 const LIVE_ORIGIN = "https://lifeatthenest.com";
@@ -61,6 +68,40 @@ const html = renderPickEmail({
 });
 
 const isDraft = pick.data.status !== "published";
+
+/** A problem with one product's photo, shown above the Copy button. */
+interface PhotoProblem {
+	title: string;
+	editUrl: string;
+	message: string;
+}
+
+/** Why this product's photo won't work in the email, or null if it's fine. */
+async function photoProblem(product: (typeof products)[number]): Promise<string | null> {
+	const image = product.data.image;
+	if (!image) return "has no photo, so it will show without one.";
+	const key = mediaStorageKey(image);
+	if (!key) return null; // hosted elsewhere: can't check
+	try {
+		const object = await env.MEDIA.get(key, { range: { offset: 0, length: SNIFF_BYTES } });
+		if (!object) return "has a photo file that's missing from the media library. Choose the photo again.";
+		const format = sniffImageFormat(new Uint8Array(await object.arrayBuffer()));
+		if (isEmailReady(format)) return null;
+		return `has a photo in ${formatLabel(format)} format (even if its name ends in .jpg), which can't be converted for email, so it won't show. Save it as a JPEG and upload it again.`;
+	} catch (error) {
+		console.warn(`Couldn't check the photo for ${product.id}:`, error);
+		return null;
+	}
+}
+
+const photoProblems = (
+	await Promise.all(
+		products.map(async (p): Promise<PhotoProblem | null> => {
+			const message = await photoProblem(p);
+			return message ? { title: p.data.title, editUrl: `/_emdash/admin/content/products/${p.data.id}`, message } : null;
+		}),
+	)
+).filter((p): p is PhotoProblem => p !== null);
 ---
 
 <!doctype html>
@@ -84,6 +125,23 @@ const isDraft = pick.data.status !== "published";
 					)
 				}
 				{products.length === 0 && <p class="tool-warning">This pick has no products yet.</p>}
+				{
+					photoProblems.length > 0 && (
+						<div class="tool-warning" role="alert">
+							<p>
+								<strong>Fix {photoProblems.length === 1 ? "this photo" : "these photos"} before copying:</strong>
+							</p>
+							<ul>
+								{photoProblems.map((problem) => (
+									<li>
+										<a href={problem.editUrl}>{problem.title}</a> {problem.message}
+									</li>
+								))}
+							</ul>
+							<p>Then reload this page and copy the HTML again.</p>
+						</div>
+					)
+				}
 				<ol class="tool-steps">
 					<li>Click <strong>Copy HTML</strong>.</li>
 					<li>In the Kit email editor, add an <strong>HTML</strong> block where the products should go and paste.</li>
@@ -163,10 +221,21 @@ const isDraft = pick.data.status !== "published";
 	}
 
 	.tool-warning {
+		margin-block: var(--space-sm);
 		padding: var(--space-xs) var(--space-sm);
 		border: 1px solid var(--color-border-strong);
 		border-radius: var(--radius-md);
 		background: var(--color-linen);
+	}
+
+	.tool-warning p,
+	.tool-warning ul {
+		margin: 0;
+	}
+
+	.tool-warning ul {
+		margin-block: var(--space-2xs);
+		padding-left: 1.25rem;
 	}
 
 	.tool-steps {
