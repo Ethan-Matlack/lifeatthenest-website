@@ -66,8 +66,8 @@ export interface EmailProduct {
 }
 
 export interface PickEmailInput {
+	/** Only used in an HTML comment, to tell pasted blocks apart in Kit. */
 	title: string;
-	summary?: string | null;
 	/** Absolute URL of the pick's page, already tagged (see withUtm). */
 	pageUrl: string;
 	products: EmailProduct[];
@@ -133,11 +133,16 @@ function productCell(colors: EmailColors, product: EmailProduct, pageUrl: string
 	const blurb = product.blurb?.trim()
 		? `<p style="margin:6px 0 0;font-family:${FONT_BODY};font-size:14px;line-height:1.45;color:${muted};">${escapeHtml(product.blurb.trim())}</p>`
 		: "";
-	return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;background-color:${cream};border:1px solid ${border};border-radius:12px;">${image}<tr><td style="padding:12px 14px 16px;"><a href="${href}" style="font-family:${FONT_HEADING};font-size:18px;line-height:1.3;color:${olive};text-decoration:none;">${title}</a>${blurb}<p style="margin:14px 0 0;">${button(colors, withHash(pageUrl, `product-${product.id}`), "Shop now")}</p></td></tr></table>`;
+	return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;background-color:${cream};border:1px solid ${border};border-radius:12px;">${image}<tr><td style="padding:12px 14px 16px;"><a href="${href}" style="font-family:${FONT_HEADING};font-size:18px;line-height:1.3;color:${olive};text-decoration:none;">${title}</a>${blurb}</td></tr></table>`;
 }
 
-export function renderPickEmail({ title, summary, pageUrl, products, colors }: PickEmailInput): string {
-	const { olive, muted } = colors;
+/**
+ * The product cards (each photo and name links to the product on the pick
+ * page), a "See all the picks" button, and the affiliate note. No heading:
+ * the newsletter around it introduces the picks.
+ */
+export function renderPickEmail({ title, pageUrl, products, colors }: PickEmailInput): string {
+	const { muted } = colors;
 	const rows: string[] = [];
 	for (let i = 0; i < products.length; i += 2) {
 		const pair = products.slice(i, i + 2);
@@ -147,13 +152,9 @@ export function renderPickEmail({ title, summary, pageUrl, products, colors }: P
 		if (cells.length === 1) cells.push(`<td width="50%" style="width:50%;padding:8px;">&nbsp;</td>`);
 		rows.push(`<tr>${cells.join("")}</tr>`);
 	}
-	const intro = summary?.trim()
-		? `<p style="margin:8px 0 0;font-family:${FONT_BODY};font-size:16px;line-height:1.5;color:${muted};">${escapeHtml(summary.trim())}</p>`
-		: "";
 	return [
 		`<!-- Shop Picks: ${escapeHtml(title)} (from lifeatthenest.com) -->`,
 		`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;margin:0 auto;border-collapse:collapse;">`,
-		`<tr><td style="padding:8px 8px 8px;text-align:center;"><a href="${escapeHtml(pageUrl)}" style="font-family:${FONT_HEADING};font-size:26px;line-height:1.25;color:${olive};text-decoration:none;">${escapeHtml(title)}</a>${intro}</td></tr>`,
 		`<tr><td style="padding:0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">${rows.join("")}</table></td></tr>`,
 		`<tr><td style="padding:16px 8px 4px;text-align:center;">${button(colors, pageUrl, "See all the picks", true)}</td></tr>`,
 		`<tr><td style="padding:12px 8px 0;text-align:center;font-family:${FONT_BODY};font-size:12px;line-height:1.5;color:${muted};">Some links in the shop are affiliate links. As an Amazon Associate, I earn from qualifying purchases, at no extra cost to you.</td></tr>`,

@@ -53,7 +53,6 @@ const pageUrl = withUtm(`${siteOrigin}/shop/picks/${pick.id}`, pick.id);
 
 const html = renderPickEmail({
 	title: d.title,
-	summary: d.summary,
 	pageUrl,
 	colors: themeEmailColors(themeCss),
 	products: products.map((p) => {

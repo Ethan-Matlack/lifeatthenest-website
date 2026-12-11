@@ -32,7 +32,6 @@ test("emailImageUrl passes other hosts as a full URL, and leaves images alone wi
 test("products link to their spot on the pick page, two per row", () => {
 	const html = renderPickEmail({
 		title: "December Picks",
-		summary: "Cozy favorites",
 		pageUrl: PAGE,
 		colors,
 		products: [
@@ -48,6 +47,9 @@ test("products link to their spot on the pick page, two per row", () => {
 	assert.match(html, /<img [^>]*width="282"[^>]*style="display:block;width:100%;height:auto;/);
 	assert.doesNotMatch(html, /amazon\.com/i);
 	assert.doesNotMatch(html, /<style|<script|var\(--/);
+	// No heading or per-card buttons: one button, "See all the picks".
+	assert.equal((html.match(/border-radius:999px/g) ?? []).length, 1);
+	assert.doesNotMatch(html, /Shop now|font-size:26px/);
 });
 
 test("text is escaped", () => {
@@ -58,7 +60,7 @@ test("text is escaped", () => {
 		colors,
 		products: [{ id: "a", title: `"Best" mill`, imageUrl: null }],
 	});
-	assert.match(html, /Salt &amp; &lt;Pepper&gt;/);
+	assert.match(html, /<!-- Shop Picks: Salt &amp; &lt;Pepper&gt;/);
 	assert.match(html, /&quot;Best&quot; mill/);
 });
 
