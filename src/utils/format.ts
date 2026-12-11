@@ -13,12 +13,6 @@ export function formatMinutes(minutes: number): string {
 	return `${h} hr ${m} min`;
 }
 
-/** "December 2026". Empty string for no date. */
-export function formatMonth(date: Date | null | undefined): string {
-	if (!date) return "";
-	return date.toLocaleDateString("en-US", { year: "numeric", month: "long", timeZone: "America/New_York" });
-}
-
 export function formatDate(date: Date | null | undefined): string {
 	if (!date) return "";
 	return date.toLocaleDateString("en-US", {

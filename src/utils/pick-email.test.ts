@@ -17,14 +17,14 @@ test("withUtm tags the link for Kit", () => {
 test("emailImageUrl resizes same-site images to a square JPEG by path", () => {
 	assert.equal(
 		emailImageUrl("https://lifeatthenest.com/_emdash/api/media/file/a.jpg", "https://lifeatthenest.com", true),
-		"https://lifeatthenest.com/cdn-cgi/image/width=540,height=540,fit=cover,format=jpeg,quality=80/_emdash/api/media/file/a.jpg",
+		"https://lifeatthenest.com/cdn-cgi/image/width=564,height=564,fit=cover,format=jpeg,quality=80/_emdash/api/media/file/a.jpg",
 	);
 });
 
 test("emailImageUrl passes other hosts as a full URL, and leaves images alone without resizing", () => {
 	assert.equal(
 		emailImageUrl("https://media.example.com/a.jpg", "https://lifeatthenest.com", true),
-		"https://lifeatthenest.com/cdn-cgi/image/width=540,height=540,fit=cover,format=jpeg,quality=80/https://media.example.com/a.jpg",
+		"https://lifeatthenest.com/cdn-cgi/image/width=564,height=564,fit=cover,format=jpeg,quality=80/https://media.example.com/a.jpg",
 	);
 	assert.equal(emailImageUrl("http://localhost:4321/x.jpg", "http://localhost:4321", false), "http://localhost:4321/x.jpg");
 });
@@ -32,7 +32,6 @@ test("emailImageUrl passes other hosts as a full URL, and leaves images alone wi
 test("products link to their spot on the pick page, two per row", () => {
 	const html = renderPickEmail({
 		title: "December Picks",
-		summary: "Cozy favorites",
 		pageUrl: PAGE,
 		colors,
 		products: [
@@ -44,8 +43,13 @@ test("products link to their spot on the pick page, two per row", () => {
 	assert.match(html, /utm_campaign=december#product-trivet/);
 	assert.equal((html.match(/<td width="50%"/g) ?? []).length, 4); // 3 products + 1 filler
 	assert.equal((html.match(/<img /g) ?? []).length, 1);
+	// Photos fill the card (282px inside a 300px half), with no narrower cap.
+	assert.match(html, /<img [^>]*width="282"[^>]*style="display:block;width:100%;height:auto;/);
 	assert.doesNotMatch(html, /amazon\.com/i);
 	assert.doesNotMatch(html, /<style|<script|var\(--/);
+	// No heading or per-card buttons: one button, "See all the picks".
+	assert.equal((html.match(/border-radius:999px/g) ?? []).length, 1);
+	assert.doesNotMatch(html, /Shop now|font-size:26px/);
 });
 
 test("text is escaped", () => {
@@ -56,7 +60,7 @@ test("text is escaped", () => {
 		colors,
 		products: [{ id: "a", title: `"Best" mill`, imageUrl: null }],
 	});
-	assert.match(html, /Salt &amp; &lt;Pepper&gt;/);
+	assert.match(html, /<!-- Shop Picks: Salt &amp; &lt;Pepper&gt;/);
 	assert.match(html, /&quot;Best&quot; mill/);
 });
 
