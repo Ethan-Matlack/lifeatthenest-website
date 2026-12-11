@@ -10,15 +10,17 @@ interface Props {
 	headingLevel?: "h2" | "h3" | "h4";
 	/** Load the photo first (top of the Shop page). */
 	priority?: boolean;
+	/** Anchor for links to this card (e.g. from a newsletter). */
+	id?: string;
 }
 
-const { product, headingLevel = "h3", priority = false } = Astro.props;
+const { product, headingLevel = "h3", priority = false, id } = Astro.props;
 const d = product.data;
 const Heading = headingLevel;
 const store = d.store?.trim() || "the store";
 ---
 
-<article class="product-card">
+<article class="product-card" id={id}>
 	<a class="product-link" href={d.link} target="_blank" rel="sponsored noopener">
 		<div class="product-media">
 			{

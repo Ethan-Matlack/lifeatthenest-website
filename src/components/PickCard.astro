@@ -2,7 +2,8 @@
 /**
  * Card linking to a Shop Picks page (/shop/picks/<slug>). The photo is the
  * pick's Cover photo, or `image` when the caller supplies a fallback (the
- * first product's photo).
+ * first product's photo). `compact` is the small thumbnail-and-title
+ * version in the "Latest picks" strip on /shop.
  */
 import { Image } from "emdash/ui";
 import { SLOTS, slotProps } from "../utils/image-slots";
@@ -18,21 +19,22 @@ interface Props {
 	priority?: boolean;
 	/** Used when the pick has no Cover photo. */
 	image?: ImageValue | null;
+	compact?: boolean;
 }
 
-const { pick, headingLevel = "h2", priority = false, image: fallbackImage } = Astro.props;
+const { pick, headingLevel = "h2", priority = false, image: fallbackImage, compact = false } = Astro.props;
 const d = pick.data;
 const photo = d.hero_image ?? fallbackImage ?? null;
 const Heading = headingLevel;
 const month = formatMonth(d.publishedAt);
 ---
 
-<article class="pick-card">
+<article class:list={["pick-card", { "pick-card--compact": compact }]}>
 	<a class="pc-link" href={`/shop/picks/${pick.id}`}>
 		<div class="pc-media">
 			{
 				photo ? (
-					<Image image={photo} alt="" {...slotProps(photo, SLOTS.pickCard)} priority={priority} />
+					<Image image={photo} alt="" {...slotProps(photo, compact ? SLOTS.pickThumb : SLOTS.pickCard)} priority={priority} />
 				) : (
 					<div class="photo-placeholder" aria-hidden="true" />
 				)
@@ -41,10 +43,14 @@ const month = formatMonth(d.publishedAt);
 		<div class="pc-body">
 			{month && <span class="eyebrow">{month}</span>}
 			<Heading class="pc-title">{d.title}</Heading>
-			{d.summary && <p class="pc-summary">{d.summary}</p>}
-			<span class="pc-cta">
-				See the picks <span aria-hidden="true">&rarr;</span>
-			</span>
+			{!compact && d.summary && <p class="pc-summary">{d.summary}</p>}
+			{
+				!compact && (
+					<span class="pc-cta">
+						See the picks <span aria-hidden="true">&rarr;</span>
+					</span>
+				)
+			}
 		</div>
 	</a>
 </article>
@@ -124,5 +130,27 @@ const month = formatMonth(d.publishedAt);
 
 	.pc-link:hover .pc-cta {
 		text-decoration: underline;
+	}
+
+	/* Compact: square thumbnail beside the month and title. */
+	.pick-card--compact .pc-link {
+		flex-direction: row;
+	}
+
+	/* At least square; grows with a title that wraps (cropped to fit). */
+	.pick-card--compact .pc-media {
+		flex: none;
+		width: 5rem;
+		min-height: 5rem;
+		aspect-ratio: auto;
+	}
+
+	.pick-card--compact .pc-body {
+		justify-content: center;
+		padding: var(--space-2xs) var(--space-sm);
+	}
+
+	.pick-card--compact .pc-title {
+		font-size: var(--text-lg);
 	}
 </style>

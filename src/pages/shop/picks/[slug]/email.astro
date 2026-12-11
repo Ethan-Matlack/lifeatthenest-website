@@ -1,0 +1,249 @@
+---
+/**
+ * /shop/picks/<slug>/email: the pick as email-safe HTML to paste into an
+ * HTML block in Kit, with a "Copy HTML" button and a preview.
+ *
+ * Editors only: anyone not signed in is sent to the admin login, which
+ * brings them back here. It's never cached or indexed, and isn't linked
+ * from the site; open it from the pick's page address plus /email.
+ *
+ * Links and images always point at the live site (lifeatthenest.com), even
+ * when opened on staging, so the email never links to staging. On `astro
+ * dev` they point at the local site instead (and images aren't resized,
+ * since /cdn-cgi/image only exists on Cloudflare). The HTML itself is built
+ * in src/utils/pick-email.ts.
+ */
+import { decodeSlug, getEmDashEntry } from "emdash";
+import "../../../../styles/theme.css";
+import themeCss from "../../../../styles/theme.css?raw";
+import { emailImageUrl, renderPickEmail, themeEmailColors, withUtm } from "../../../../utils/pick-email";
+import { imageUrl } from "../../../../utils/seo";
+
+const LIVE_ORIGIN = "https://lifeatthenest.com";
+const MAX_PRODUCTS = 60;
+
+Astro.response.headers.set("Cache-Control", "private, no-store");
+Astro.response.headers.set("X-Robots-Tag", "noindex, nofollow");
+
+if (!Astro.locals.user) {
+	return Astro.redirect(`/_emdash/admin/login?redirect=${encodeURIComponent(Astro.url.pathname)}`, 302);
+}
+
+const slug = decodeSlug(Astro.params.slug);
+if (!slug) return Astro.rewrite("/404");
+
+const { entry: pick } = await getEmDashEntry("picks", slug, { references: { products: { limit: MAX_PRODUCTS } } });
+if (!pick) return Astro.rewrite("/404");
+
+const local = ["localhost", "127.0.0.1"].includes(Astro.url.hostname);
+const siteOrigin = local ? Astro.url.origin : LIVE_ORIGIN;
+const site = new URL(siteOrigin);
+const publicMediaUrl = Astro.locals.emdash?.getPublicMediaUrl;
+
+const d = pick.data;
+const products = pick.references?.products?.entries ?? [];
+const pageUrl = withUtm(`${siteOrigin}/shop/picks/${pick.id}`, pick.id);
+
+const html = renderPickEmail({
+	title: d.title,
+	summary: d.summary,
+	pageUrl,
+	colors: themeEmailColors(themeCss),
+	products: products.map((p) => {
+		const original = imageUrl(p.data.image, site, publicMediaUrl);
+		return {
+			id: p.id,
+			title: p.data.title,
+			blurb: p.data.blurb,
+			imageUrl: original ? emailImageUrl(original, siteOrigin, !local) : null,
+		};
+	}),
+});
+
+const isDraft = pick.data.status !== "published";
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="robots" content="noindex, nofollow" />
+		<title>Email: {d.title}</title>
+	</head>
+	<body>
+		<main class="tool">
+			<header class="tool-header">
+				<p class="eyebrow">Shop Picks · Email version</p>
+				<h1>{d.title}</h1>
+				{
+					isDraft && (
+						<p class="tool-warning">
+							This pick isn't published yet. Publish it before the newsletter goes out, or its links won't work.
+						</p>
+					)
+				}
+				{products.length === 0 && <p class="tool-warning">This pick has no products yet.</p>}
+				<ol class="tool-steps">
+					<li>Click <strong>Copy HTML</strong>.</li>
+					<li>In the Kit email editor, add an <strong>HTML</strong> block where the products should go and paste.</li>
+					<li>Send yourself a test email before sending it out.</li>
+				</ol>
+				<div class="tool-actions">
+					<button type="button" class="btn" id="copy-html">Copy HTML</button>
+					<a class="btn btn--outline" href={`/shop/picks/${pick.id}`}>View the pick's page</a>
+					<span class="tool-status" id="copy-status" role="status"></span>
+				</div>
+			</header>
+
+			<section class="tool-preview" aria-label="Preview">
+				<div class="tool-preview-head">
+					<h2>Preview</h2>
+					<div class="tool-widths" role="group" aria-label="Preview width">
+						<button type="button" class="chip" data-width="600" aria-pressed="true">Desktop</button>
+						<button type="button" class="chip" data-width="375" aria-pressed="false">Phone</button>
+					</div>
+				</div>
+				<iframe
+					id="preview"
+					title="Email preview"
+					sandbox="allow-same-origin"
+					srcdoc={`<!doctype html><html><body style="margin:0;padding:24px 12px;">${html}</body></html>`}
+				></iframe>
+			</section>
+
+			<details class="tool-source">
+				<summary>Show the HTML</summary>
+				<textarea id="email-html" readonly rows="16" spellcheck="false">{html}</textarea>
+			</details>
+		</main>
+
+		<script>
+			const source = document.getElementById("email-html") as HTMLTextAreaElement;
+			const status = document.getElementById("copy-status")!;
+			document.getElementById("copy-html")!.addEventListener("click", async () => {
+				try {
+					await navigator.clipboard.writeText(source.value);
+					status.textContent = "Copied! Paste it into an HTML block in Kit.";
+				} catch {
+					// No clipboard permission: show and select it to copy by hand.
+					source.closest("details")!.open = true;
+					source.select();
+					status.textContent = "Press Ctrl+C (Cmd+C on a Mac) to copy the selected HTML.";
+				}
+			});
+
+			const preview = document.getElementById("preview") as HTMLIFrameElement;
+			const fit = () => {
+				const doc = preview.contentDocument;
+				if (doc?.body) preview.style.height = `${doc.documentElement.scrollHeight}px`;
+			};
+			preview.addEventListener("load", fit);
+			for (const button of document.querySelectorAll<HTMLButtonElement>("[data-width]")) {
+				button.addEventListener("click", () => {
+					preview.style.width = `${button.dataset.width}px`;
+					for (const b of document.querySelectorAll("[data-width]")) b.setAttribute("aria-pressed", String(b === button));
+					requestAnimationFrame(fit);
+				});
+			}
+		</script>
+	</body>
+</html>
+
+<style>
+	.tool {
+		max-width: 52rem;
+		margin: 0 auto;
+		padding: var(--space-lg) var(--gutter);
+	}
+
+	.tool-header h1 {
+		margin: var(--space-3xs) 0 var(--space-sm);
+		font-size: var(--text-3xl);
+	}
+
+	.tool-warning {
+		padding: var(--space-xs) var(--space-sm);
+		border: 1px solid var(--color-border-strong);
+		border-radius: var(--radius-md);
+		background: var(--color-linen);
+	}
+
+	.tool-steps {
+		margin: 0 0 var(--space-md);
+		padding-left: 1.25rem;
+	}
+
+	.tool-actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-sm);
+	}
+
+	.tool-status {
+		font-size: var(--text-sm);
+		color: var(--color-muted);
+	}
+
+	.tool-preview {
+		margin-top: var(--space-xl);
+	}
+
+	.tool-preview-head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-sm);
+		margin-bottom: var(--space-sm);
+	}
+
+	.tool-preview-head h2 {
+		margin: 0;
+		font-size: var(--text-xl);
+	}
+
+	.tool-widths {
+		display: flex;
+		gap: var(--space-2xs);
+	}
+
+	.chip {
+		padding: 0.35rem 0.9rem;
+		border: 1px solid var(--color-border-strong);
+		border-radius: 999px;
+		background: var(--color-surface);
+		color: var(--color-text);
+		font: inherit;
+		font-size: var(--text-sm);
+		cursor: pointer;
+	}
+
+	.chip[aria-pressed="true"] {
+		border-color: var(--color-olive);
+		background: var(--color-olive);
+		color: var(--color-cream);
+	}
+
+	#preview {
+		display: block;
+		width: 600px;
+		max-width: 100%;
+		height: 40rem;
+		margin: 0 auto;
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-md);
+	}
+
+	.tool-source {
+		margin-top: var(--space-lg);
+	}
+
+	.tool-source textarea {
+		width: 100%;
+		margin-top: var(--space-xs);
+		font-family: ui-monospace, monospace;
+		font-size: var(--text-xs);
+	}
+</style>

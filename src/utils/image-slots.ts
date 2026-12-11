@@ -76,6 +76,9 @@ export const SLOTS = {
 		sizes: "(min-width: 64rem) 24rem, (min-width: 40rem) 46vw, 100vw",
 	},
 
+	/** "Latest picks" strip on /shop (5rem square thumbnail). */
+	pickThumb: { width: 80, aspect: 1, sizes: "5rem" },
+
 	/** Shop and "Shop this" product cards: 2 across on phones. */
 	product: { width: 260, aspect: 1, sizes: "(min-width: 40rem) 15rem, 46vw" },
 	/** Recipe card shown inside a post (photo column ~11rem). */
