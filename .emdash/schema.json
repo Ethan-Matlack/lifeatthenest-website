@@ -723,7 +723,82 @@
           }
         }
       ]
+    },
+    {
+      "slug": "picks",
+      "label": "Shop Picks",
+      "labelSingular": "Shop Pick",
+      "description": "Hand-picked groups of products (e.g. one per newsletter), each with its own page to link to.",
+      "icon": "gift",
+      "supports": [
+        "drafts",
+        "revisions",
+        "preview",
+        "scheduling",
+        "seo"
+      ],
+      "hidden": false,
+      "fields": [
+        {
+          "slug": "title",
+          "label": "Title",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "validation": {
+            "minLength": 1,
+            "maxLength": 120
+          }
+        },
+        {
+          "slug": "summary",
+          "label": "Short description (shows on cards and in Google)",
+          "type": "text",
+          "required": false,
+          "unique": false,
+          "validation": {
+            "maxLength": 160
+          },
+          "options": {
+            "rows": 3
+          }
+        },
+        {
+          "slug": "hero_image",
+          "label": "Cover photo (optional; shown on the card on /shop/picks and when shared. Without one, the first product's photo is used)",
+          "type": "image",
+          "required": false,
+          "unique": false,
+          "validation": {
+            "allowedMimeTypes": [
+              "image/jpeg",
+              "image/png",
+              "image/webp"
+            ]
+          }
+        },
+        {
+          "slug": "intro",
+          "label": "Intro (optional)",
+          "type": "portableText",
+          "required": false,
+          "unique": false
+        },
+        {
+          "slug": "products",
+          "label": "Products (in the order they should appear)",
+          "type": "reference",
+          "required": false,
+          "unique": false,
+          "validation": {
+            "targetCollection": "products",
+            "multiple": true,
+            "relation": "picks_products",
+            "relationSide": "parent"
+          }
+        }
+      ]
     }
   ],
-  "version": "7c040de9801d03c9"
+  "version": "2b2e996c57e149ed"
 }

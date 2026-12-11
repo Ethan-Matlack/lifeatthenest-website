@@ -1,0 +1,76 @@
+---
+/**
+ * /shop/picks: every published Shop Pick, newest first, as cards.
+ * A pick is a hand-picked group of products (e.g. one per newsletter) with
+ * its own page at /shop/picks/<slug>; old picks stay up so older newsletters
+ * keep working. Setup: scripts/create-picks.mjs, seed/seed.json.
+ *
+ * 100 picks is years of monthly newsletters; add paging if that's ever close.
+ */
+import { getEmDashCollection, getEmDashReferences } from "emdash";
+import type { Product } from "../../../../emdash-env";
+import Base from "../../../layouts/Base.astro";
+import PickCard from "../../../components/PickCard.astro";
+
+const cache = (hint: unknown) => {
+	if (Astro.cache?.enabled && hint) Astro.cache.set(hint as Parameters<typeof Astro.cache.set>[0]);
+};
+
+const { entries: picks, cacheHint } = await getEmDashCollection("picks", { orderBy: { published_at: "desc" }, limit: 100 });
+cache(cacheHint);
+
+// Card photo: the Cover photo, else the first product's photo (one small
+// query per pick without a cover).
+const fallbackImages = new Map(
+	await Promise.all(
+		picks
+			.filter((p) => !p.data.hero_image)
+			.map(async (p) => {
+				const res = await getEmDashReferences<Product>("picks", p.id, "products", { limit: 1 });
+				cache(res.cacheHint);
+				return [p.id, res.entries[0]?.data.image ?? null] as const;
+			}),
+	),
+);
+
+const title = "Shop Picks";
+const intro = "Small groups of favorites, hand-picked for the newsletter and for the season.";
+---
+
+<Base title={title} description={intro} canonical={new URL("/shop/picks", Astro.url).toString()}>
+	<header class="listing-header">
+		<a class="eyebrow picks-eyebrow" href="/shop">Shop</a>
+		<h1>{title}</h1>
+		<p class="listing-intro">{intro}</p>
+	</header>
+
+	{
+		picks.length > 0 ? (
+			<div class="card-grid picks-grid">
+				{picks.map((pick, i) => (
+					<PickCard pick={pick} priority={i === 0} image={fallbackImages.get(pick.id)} />
+				))}
+			</div>
+		) : (
+			<div class="listing-empty">
+				<p>No picks yet. In the meantime, browse the whole shop.</p>
+				<a class="btn btn--outline" href="/shop">
+					Visit the shop
+				</a>
+			</div>
+		)
+	}
+</Base>
+
+<style>
+	.picks-eyebrow {
+		text-decoration: none;
+	}
+
+	/* Three across on desktop, like /seasonal. */
+	@media (min-width: 64rem) {
+		.picks-grid {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
+</style>

@@ -656,6 +656,72 @@
 			]
 		},
 		{
+			"slug": "picks",
+			"label": "Shop Picks",
+			"labelSingular": "Shop Pick",
+			"description": "Hand-picked groups of products (e.g. one per newsletter), each with its own page to link to.",
+			"icon": "gift",
+			"supports": [
+				"drafts",
+				"revisions",
+				"preview",
+				"scheduling",
+				"seo"
+			],
+			"urlPattern": "/shop/picks/{slug}",
+			"titleField": "title",
+			"fields": [
+				{
+					"slug": "title",
+					"label": "Title",
+					"type": "string",
+					"required": true,
+					"searchable": true,
+					"validation": {
+						"minLength": 1,
+						"maxLength": 120
+					}
+				},
+				{
+					"slug": "summary",
+					"label": "Short description (shows on cards and in Google)",
+					"type": "text",
+					"options": {
+						"rows": 3
+					},
+					"validation": {
+						"maxLength": 160
+					}
+				},
+				{
+					"slug": "hero_image",
+					"label": "Cover photo (optional; shown on the card on /shop/picks and when shared. Without one, the first product's photo is used)",
+					"type": "image",
+					"validation": {
+						"allowedMimeTypes": [
+							"image/jpeg",
+							"image/png",
+							"image/webp"
+						]
+					}
+				},
+				{
+					"slug": "intro",
+					"label": "Intro (optional)",
+					"type": "portableText"
+				},
+				{
+					"slug": "products",
+					"label": "Products (in the order they should appear)",
+					"type": "reference",
+					"validation": {
+						"targetCollection": "products",
+						"multiple": true
+					}
+				}
+			]
+		},
+		{
 			"slug": "pages",
 			"label": "Pages",
 			"labelSingular": "Page",

@@ -1,0 +1,166 @@
+---
+/**
+ * One Shop Pick (/shop/picks/<slug>): title, short description, optional
+ * intro, then its products in the order Audra picked them. This is the page
+ * a newsletter links to (email can't link to Amazon directly; each product
+ * card links on to the store from here).
+ *
+ * The Cover photo isn't shown on the page, only on its card on /shop/picks
+ * and as the share image (the first product's photo when there's no cover).
+ * Setup: scripts/create-picks.mjs, seed/seed.json.
+ */
+import { decodeSlug, getEmDashEntry, getSiteSettings } from "emdash";
+import Base from "../../../layouts/Base.astro";
+import BackToTop from "../../../components/BackToTop.astro";
+import NewsletterCta from "../../../components/NewsletterCta.astro";
+import ProductCard from "../../../components/ProductCard.astro";
+import RichText from "../../../components/RichText.astro";
+import { formatMonth } from "../../../utils/format";
+import { entrySeo } from "../../../utils/seo";
+import { resolveStarterSiteIdentity } from "../../../utils/site-identity";
+
+// Far more than a newsletter will feature; the list isn't paged.
+const MAX_PRODUCTS = 60;
+
+const slug = decodeSlug(Astro.params.slug);
+if (!slug) return Astro.rewrite("/404");
+
+const [{ entry: pick, cacheHint }, settings] = await Promise.all([
+	getEmDashEntry("picks", slug, { references: { products: { limit: MAX_PRODUCTS } } }),
+	getSiteSettings(),
+]);
+if (!pick) return Astro.rewrite("/404");
+if (Astro.cache?.enabled) Astro.cache.set(cacheHint);
+
+const d = pick.data;
+const products = pick.references?.products?.entries ?? [];
+const month = formatMonth(d.publishedAt);
+
+const { siteTitle } = resolveStarterSiteIdentity(settings);
+const seo = entrySeo(pick, {
+	siteTitle,
+	url: Astro.url,
+	description: d.summary,
+	image: d.hero_image ?? products.find((p) => p.data.image)?.data.image,
+	publicMediaUrl: Astro.locals.emdash?.getPublicMediaUrl,
+});
+const hasIntro = Array.isArray(d.intro) && d.intro.length > 0;
+---
+
+<Base
+	title={seo.title}
+	pageTitle={seo.ogTitle}
+	description={seo.description}
+	canonical={seo.canonical}
+	image={seo.ogImage}
+	content={{ collection: "picks", id: d.id, slug }}
+>
+	<article class="pick">
+		<header class="pick-header">
+			<a class="eyebrow pick-eyebrow" href="/shop/picks">Shop Picks</a>
+			<h1 {...pick.edit.title}>{d.title}</h1>
+			{d.summary && <p class="pick-summary" {...pick.edit.summary}>{d.summary}</p>}
+			{month && <p class="pick-date">{month}</p>}
+		</header>
+
+		{
+			hasIntro && (
+				<div class="pick-intro">
+					<RichText value={d.intro} {...pick.edit.intro} />
+				</div>
+			)
+		}
+
+		{
+			products.length > 0 ? (
+				<div class="product-grid" {...pick.edit.products}>
+					{products.map((product, i) => (
+						<ProductCard product={product} headingLevel="h2" priority={i < 2} />
+					))}
+				</div>
+			) : (
+				<div class="listing-empty">
+					<p>These picks are being put together. Check back soon!</p>
+				</div>
+			)
+		}
+
+		<p class="pick-disclosure">
+			Some links are affiliate links. As an Amazon Associate, I earn from qualifying purchases, at no
+			extra cost to you.
+		</p>
+
+		<nav class="pick-more" aria-label="More from the shop">
+			<a class="btn btn--outline" href="/shop/picks">More picks</a>
+			<a class="btn btn--outline" href="/shop">Visit the shop</a>
+		</nav>
+	</article>
+
+	<NewsletterCta />
+
+	<BackToTop />
+</Base>
+
+<style>
+	.pick-header {
+		padding-block: var(--space-lg) var(--space-lg);
+		text-align: center;
+	}
+
+	.pick-eyebrow {
+		text-decoration: none;
+	}
+
+	.pick-header h1 {
+		margin-bottom: var(--space-sm);
+		font-size: clamp(2.1rem, 1.6rem + 2.4vw, 3.4rem);
+	}
+
+	.pick-summary {
+		max-width: 36rem;
+		margin: 0 auto;
+		font-size: var(--text-lg);
+		color: var(--color-muted);
+	}
+
+	.pick-date {
+		margin: var(--space-xs) 0 0;
+		font-size: var(--text-sm);
+		color: var(--color-muted);
+	}
+
+	.pick-intro {
+		max-width: var(--width-prose);
+		margin-inline: auto;
+		padding-bottom: var(--space-lg);
+	}
+
+	/* Same grid as /shop: two per row on phones, then as many as fit. */
+	.product-grid {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--space-sm);
+	}
+
+	@media (min-width: 40rem) {
+		.product-grid {
+			grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+			gap: var(--space-lg) var(--space-md);
+		}
+	}
+
+	.pick-disclosure {
+		margin: var(--space-md) 0 0;
+		font-size: var(--text-xs);
+		color: var(--color-muted);
+		text-align: center;
+	}
+
+	.pick-more {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: var(--space-sm);
+		padding-block: var(--space-xl);
+	}
+</style>
