@@ -69,6 +69,13 @@ export const SLOTS = {
 	/** The large featured card (photo column ~42rem). */
 	seasonalFeatured: { width: 720, aspect: 3 / 2, sizes: "(min-width: 75rem) 42rem, (min-width: 48rem) 55vw, 100vw" },
 
+	/** /shop/picks cards, 3 across on desktop (same grid as /seasonal). */
+	pickCard: {
+		width: 400,
+		aspect: 3 / 2,
+		sizes: "(min-width: 64rem) 24rem, (min-width: 40rem) 46vw, 100vw",
+	},
+
 	/** Shop and "Shop this" product cards: 2 across on phones. */
 	product: { width: 260, aspect: 1, sizes: "(min-width: 40rem) 15rem, 46vw" },
 	/** Recipe card shown inside a post (photo column ~11rem). */
