@@ -75,7 +75,7 @@ const hasIntro = Array.isArray(d.intro) && d.intro.length > 0;
 			products.length > 0 ? (
 				<div class="product-grid" {...pick.edit.products}>
 					{products.map((product, i) => (
-						<ProductCard product={product} headingLevel="h2" priority={i < 2} />
+						<ProductCard product={product} headingLevel="h2" priority={i < 2} id={`product-${product.id}`} />
 					))}
 				</div>
 			) : (
