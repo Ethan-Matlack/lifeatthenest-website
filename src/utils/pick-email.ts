@@ -48,8 +48,13 @@ export function themeEmailColors(css: string): EmailColors {
 const FONT_HEADING = "Georgia, 'Times New Roman', serif";
 const FONT_BODY = "Helvetica, Arial, sans-serif";
 
-/** Largest width an image is shown at in the email, in px (half of 600, less padding). */
-export const EMAIL_IMAGE_SIZE = 270;
+/**
+ * A card's inner width at full size, in px: half of the 600px email, less
+ * the cell padding (2 x 8) and the card border (2 x 1). Photos are this wide
+ * (Outlook uses the width attribute) and shrink with the card on phones.
+ * Change it with that padding or border.
+ */
+export const EMAIL_IMAGE_SIZE = 600 / 2 - 2 * 8 - 2 * 1;
 
 export interface EmailProduct {
 	/** Product slug, for the #product-<slug> link on the pick page. */
@@ -123,7 +128,7 @@ function productCell(colors: EmailColors, product: EmailProduct, pageUrl: string
 	const href = escapeHtml(withHash(pageUrl, `product-${product.id}`));
 	const title = escapeHtml(product.title);
 	const image = product.imageUrl
-		? `<tr><td style="padding:0;"><a href="${href}" style="text-decoration:none;"><img src="${escapeHtml(product.imageUrl)}" width="${EMAIL_IMAGE_SIZE}" alt="${title}" style="display:block;width:100%;max-width:${EMAIL_IMAGE_SIZE}px;height:auto;border:0;border-radius:12px 12px 0 0;"></a></td></tr>`
+		? `<tr><td style="padding:0;"><a href="${href}" style="text-decoration:none;"><img src="${escapeHtml(product.imageUrl)}" width="${EMAIL_IMAGE_SIZE}" alt="${title}" style="display:block;width:100%;height:auto;border:0;border-radius:12px 12px 0 0;"></a></td></tr>`
 		: "";
 	const blurb = product.blurb?.trim()
 		? `<p style="margin:6px 0 0;font-family:${FONT_BODY};font-size:14px;line-height:1.45;color:${muted};">${escapeHtml(product.blurb.trim())}</p>`
