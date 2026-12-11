@@ -3,9 +3,9 @@
  * /shop/picks/<slug>/email: the pick as email-safe HTML to paste into an
  * HTML block in Kit, with a "Copy HTML" button and a preview.
  *
- * Editors only: anyone not signed in to the admin gets the 404 page, and it's
- * never cached or indexed. It isn't linked from the site; open it from the
- * pick's page address plus /email.
+ * Editors only: anyone not signed in is sent to the admin login, which
+ * brings them back here. It's never cached or indexed, and isn't linked
+ * from the site; open it from the pick's page address plus /email.
  *
  * Links and images always point at the live site (lifeatthenest.com), even
  * when opened on staging, so the email never links to staging. On `astro
@@ -25,7 +25,9 @@ const MAX_PRODUCTS = 60;
 Astro.response.headers.set("Cache-Control", "private, no-store");
 Astro.response.headers.set("X-Robots-Tag", "noindex, nofollow");
 
-if (!Astro.locals.user) return Astro.rewrite("/404");
+if (!Astro.locals.user) {
+	return Astro.redirect(`/_emdash/admin/login?redirect=${encodeURIComponent(Astro.url.pathname)}`, 302);
+}
 
 const slug = decodeSlug(Astro.params.slug);
 if (!slug) return Astro.rewrite("/404");
