@@ -4,6 +4,8 @@
  * search, and infinite scroll. Query params: ?category=&q=&cursor=
  * Products appear here as soon as they're published (including ones
  * created while picking "Products in this post" on a post or recipe).
+ * The unfiltered first page also shows the latest Shop Picks
+ * (/shop/picks) above the filters.
  */
 import { getEmDashCollection, getMenuWithCacheHint, getSeoMeta, getTaxonomyTermsWithCacheHint, search } from "emdash";
 import type { ContentEntry, WhereValue } from "emdash";
@@ -12,17 +14,21 @@ import Base from "../layouts/Base.astro";
 import BackToTop from "../components/BackToTop.astro";
 import ListingFilters from "../components/ListingFilters.astro";
 import LoadMore from "../components/LoadMore.astro";
+import PickCard from "../components/PickCard.astro";
 import ProductCard from "../components/ProductCard.astro";
 import { listingUrl, param, sortBySlugRank } from "../utils/listing";
 import { getListingPage } from "../utils/listing-page";
 import RichText from "../components/RichText.astro";
 import SocialIcon from "../components/SocialIcon.astro";
 import { detectBrand } from "../utils/brand-icons";
+import { latestPicks, pickFallbackImages } from "../utils/picks";
 
 const BASE = "/shop";
 // 12 fills whole rows on phones and tablets (2-4 columns); fewer images up front.
 const PAGE_SIZE = 12;
 const SEARCH_LIMIT = 60;
+// Three across on desktop; phones show the newest two (CSS below).
+const LATEST_PICKS = 3;
 
 const params = Astro.url.searchParams;
 const categorySlug = param(params, "category");
@@ -85,6 +91,13 @@ if (q) {
 
 if (Astro.cache?.enabled) Astro.cache.set(categoriesResult.cacheHint);
 
+// "Latest picks" only on the plain first page, not when filtering or paging.
+const cache = (hint: unknown) => {
+	if (Astro.cache?.enabled && hint) Astro.cache.set(hint as Parameters<typeof Astro.cache.set>[0]);
+};
+const picks = !activeCategory && !q && !cursor ? await latestPicks(LATEST_PICKS, cache) : [];
+const pickImages = await pickFallbackImages(picks, cache);
+
 const active = [
 	activeCategory && {
 		label: activeCategory.label,
@@ -136,6 +149,22 @@ const canonical = new URL(url({ q: null }), Astro.url).toString();
 			extra cost to you.
 		</p>
 	</header>
+
+	{
+		picks.length > 0 && (
+			<section class="latest-picks" aria-labelledby="latest-picks-heading">
+				<div class="section-heading latest-picks-heading">
+					<h2 id="latest-picks-heading">Latest picks</h2>
+					<a href="/shop/picks">See all picks &rarr;</a>
+				</div>
+				<div class="latest-picks-grid">
+					{picks.map((pick) => (
+						<PickCard pick={pick} compact headingLevel="h3" image={pickImages.get(pick.id)} />
+					))}
+				</div>
+			</section>
+		)
+	}
 
 	<ListingFilters
 		action={BASE}
@@ -209,6 +238,41 @@ const canonical = new URL(url({ q: null }), Astro.url).toString();
 		margin: var(--space-sm) 0 0;
 		font-size: var(--text-xs);
 		color: var(--color-muted);
+	}
+
+	/* Latest picks: a linen band of compact cards above the filters. */
+	.latest-picks {
+		margin-bottom: var(--space-lg);
+		padding: var(--space-md);
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-lg);
+		background: var(--color-linen);
+	}
+
+	.latest-picks-heading {
+		margin-bottom: var(--space-sm);
+	}
+
+	.latest-picks-heading h2 {
+		font-size: var(--text-2xl);
+	}
+
+	.latest-picks-grid {
+		display: grid;
+		gap: var(--space-sm);
+	}
+
+	/* Phones: the newest two only, stacked. */
+	@media (max-width: 47.99rem) {
+		.latest-picks-grid > :global(:nth-child(n + 3)) {
+			display: none;
+		}
+	}
+
+	@media (min-width: 48rem) {
+		.latest-picks-grid {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
 	}
 
 	/* Two per row on phones, then as many as fit. */

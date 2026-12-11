@@ -7,31 +7,16 @@
  *
  * 100 picks is years of monthly newsletters; add paging if that's ever close.
  */
-import { getEmDashCollection, getEmDashReferences } from "emdash";
-import type { Product } from "../../../../emdash-env";
 import Base from "../../../layouts/Base.astro";
 import PickCard from "../../../components/PickCard.astro";
+import { latestPicks, pickFallbackImages } from "../../../utils/picks";
 
 const cache = (hint: unknown) => {
 	if (Astro.cache?.enabled && hint) Astro.cache.set(hint as Parameters<typeof Astro.cache.set>[0]);
 };
 
-const { entries: picks, cacheHint } = await getEmDashCollection("picks", { orderBy: { published_at: "desc" }, limit: 100 });
-cache(cacheHint);
-
-// Card photo: the Cover photo, else the first product's photo (one small
-// query per pick without a cover).
-const fallbackImages = new Map(
-	await Promise.all(
-		picks
-			.filter((p) => !p.data.hero_image)
-			.map(async (p) => {
-				const res = await getEmDashReferences<Product>("picks", p.id, "products", { limit: 1 });
-				cache(res.cacheHint);
-				return [p.id, res.entries[0]?.data.image ?? null] as const;
-			}),
-	),
-);
+const picks = await latestPicks(100, cache);
+const fallbackImages = await pickFallbackImages(picks, cache);
 
 const title = "Shop Picks";
 const intro = "Small groups of favorites, hand-picked for the newsletter and for the season.";
