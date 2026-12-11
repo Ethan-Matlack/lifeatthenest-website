@@ -7,7 +7,7 @@
  */
 import { Image } from "emdash/ui";
 import { SLOTS, slotProps } from "../utils/image-slots";
-import { formatMonth } from "../utils/format";
+import { formatDate } from "../utils/format";
 import type { ContentEntry } from "emdash";
 import type { Pick as ShopPick } from "../../emdash-env";
 
@@ -26,7 +26,7 @@ const { pick, headingLevel = "h2", priority = false, image: fallbackImage, compa
 const d = pick.data;
 const photo = d.hero_image ?? fallbackImage ?? null;
 const Heading = headingLevel;
-const month = formatMonth(d.publishedAt);
+const date = formatDate(d.publishedAt);
 ---
 
 <article class:list={["pick-card", { "pick-card--compact": compact }]}>
@@ -41,7 +41,7 @@ const month = formatMonth(d.publishedAt);
 			}
 		</div>
 		<div class="pc-body">
-			{month && <span class="eyebrow">{month}</span>}
+			{date && <span class="eyebrow">{date}</span>}
 			<Heading class="pc-title">{d.title}</Heading>
 			{!compact && d.summary && <p class="pc-summary">{d.summary}</p>}
 			{
@@ -132,7 +132,7 @@ const month = formatMonth(d.publishedAt);
 		text-decoration: underline;
 	}
 
-	/* Compact: square thumbnail beside the month and title. */
+	/* Compact: square thumbnail beside the date and title. */
 	.pick-card--compact .pc-link {
 		flex-direction: row;
 	}
@@ -146,6 +146,8 @@ const month = formatMonth(d.publishedAt);
 	}
 
 	.pick-card--compact .pc-body {
+		min-width: 0;
+		overflow-wrap: anywhere;
 		justify-content: center;
 		padding: var(--space-2xs) var(--space-sm);
 	}

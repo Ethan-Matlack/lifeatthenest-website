@@ -15,7 +15,7 @@ import BackToTop from "../../../components/BackToTop.astro";
 import NewsletterCta from "../../../components/NewsletterCta.astro";
 import ProductCard from "../../../components/ProductCard.astro";
 import RichText from "../../../components/RichText.astro";
-import { formatMonth } from "../../../utils/format";
+import { formatDate } from "../../../utils/format";
 import { entrySeo } from "../../../utils/seo";
 import { resolveStarterSiteIdentity } from "../../../utils/site-identity";
 
@@ -34,7 +34,7 @@ if (Astro.cache?.enabled) Astro.cache.set(cacheHint);
 
 const d = pick.data;
 const products = pick.references?.products?.entries ?? [];
-const month = formatMonth(d.publishedAt);
+const date = formatDate(d.publishedAt);
 
 const { siteTitle } = resolveStarterSiteIdentity(settings);
 const seo = entrySeo(pick, {
@@ -60,7 +60,7 @@ const hasIntro = Array.isArray(d.intro) && d.intro.length > 0;
 			<a class="eyebrow pick-eyebrow" href="/shop/picks">Shop Picks</a>
 			<h1 {...pick.edit.title}>{d.title}</h1>
 			{d.summary && <p class="pick-summary" {...pick.edit.summary}>{d.summary}</p>}
-			{month && <p class="pick-date">{month}</p>}
+			{date && <p class="pick-date">{date}</p>}
 		</header>
 
 		{
