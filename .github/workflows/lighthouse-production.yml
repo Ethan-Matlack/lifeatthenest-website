@@ -54,7 +54,7 @@ jobs:
       # The real domain, so every audit runs (including is-crawlable).
       - name: Run Lighthouse
         id: lighthouse
-        uses: treosh/lighthouse-ci-action@v12
+        uses: treosh/lighthouse-ci-action@v13
         with:
           urls: https://lifeatthenest.com/
           runs: 2
